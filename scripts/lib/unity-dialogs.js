@@ -54,6 +54,55 @@ $cb = [CodexUnityDialogInterop+EnumWindowsProc]{ param([IntPtr]$h,[IntPtr]$p)
     $false
 }
 [void][CodexUnityDialogInterop]::EnumWindows($cb, [IntPtr]::Zero)
+function TryDismissWithAutomation() {
+    try {
+        Add-Type -AssemblyName UIAutomationClient | Out-Null
+        Add-Type -AssemblyName UIAutomationTypes | Out-Null
+    } catch {
+        return $false
+    }
+
+    try {
+        $root = [System.Windows.Automation.AutomationElement]::RootElement
+        $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+        foreach ($window in $windows) {
+            $pid = $window.Current.ProcessId
+            if ($pid -eq 0) { continue }
+            try { $proc = Get-Process -Id $pid -ErrorAction Stop } catch { continue }
+            if ($proc.ProcessName -notlike "Unity*") { continue }
+
+            $descendants = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+            $names = New-Object System.Collections.ArrayList
+            if ($window.Current.Name) { [void]$names.Add($window.Current.Name) }
+            foreach ($element in $descendants) {
+                if ($element.Current.Name) { [void]$names.Add($element.Current.Name) }
+            }
+
+            $dialogText = @($names) -join [Environment]::NewLine
+            $looksLikeReload =
+                (($dialogText -match "(?i)reload") -and ($dialogText -match "(?i)scene|modified outside|external|changed")) -or
+                (($dialogText -match "閲嶆柊(鍔犺浇|杞藉叆)") -and ($dialogText -match "鍦烘櫙|澶栭儴|淇敼|鏇存敼"))
+            if (-not $looksLikeReload) { continue }
+
+            foreach ($element in $descendants) {
+                if ($element.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button) { continue }
+                if ($element.Current.Name -notmatch "^(?i)&?Reload(\\s.*)?$" -and $element.Current.Name -notmatch "^閲嶆柊(鍔犺浇|杞藉叆)") { continue }
+                $invokePattern = $null
+                if ($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$invokePattern)) {
+                    $invokePattern.Invoke()
+                    return $true
+                }
+            }
+        }
+    } catch {
+        return $false
+    }
+
+    return $false
+}
+if (-not $script:dismissed) {
+    $script:dismissed = TryDismissWithAutomation
+}
 @{ dismissed = $script:dismissed } | ConvertTo-Json -Compress
 `;
 

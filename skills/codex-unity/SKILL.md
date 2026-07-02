@@ -37,9 +37,36 @@ Use `codex_unity_rpc_call` for all EditorRpc methods:
 
 Use snake_case argument names exactly as returned by `codex_unity_rpc_methods`. Do not invent PowerShell-style named parameters such as `-filter` or camelCase names such as `assetPath`.
 
+## Semantic Terrain
+
+When the user asks to generate terrain from natural language, a concept image, or a contour-style image, interpret the visual/text input in Codex first, then call `codex_unity_generate_terrain` with either a concise `description` or a structured `recipe` object. Do not ask Unity RPC to read the image itself.
+
+Use recipe objects with camelCase keys; the tool converts them to the Unity RPC `recipe_json` shape. The minimum useful recipe includes `baseHeight`, optional `noise`, and `features`. Supported feature types are `hill`, `ridge`, `valley`, `plateau`, `basin`, `terrace`, and `flatten`, with normalized `x` and `z` coordinates from 0 to 1.
+
+Example:
+
+```json
+{
+  "description": "mountain ridge with a shallow valley",
+  "terrainName": "Generated_Ridge",
+  "heightmapResolution": 257,
+  "recipe": {
+    "baseHeight": 0.12,
+    "noise": { "amplitude": 0.04, "frequency": 4, "octaves": 3 },
+    "features": [
+      { "type": "ridge", "x": 0.48, "z": 0.5, "width": 0.12, "length": 0.9, "height": 0.28, "angle": 25 },
+      { "type": "valley", "x": 0.68, "z": 0.55, "width": 0.14, "length": 0.65, "height": 0.12, "angle": -20 }
+    ]
+  },
+  "allowWrite": true
+}
+```
+
 ## Write Boundary
 
 Read methods may run directly. Mutating method prefixes such as `set_`, `create_`, `delete_`, `save_`, `refresh_`, `reimport_`, `open_`, `execute_`, `invoke_`, `batch_`, `enter_`, `exit_`, and `assign_` require `allowWrite:true`.
+
+The high-level `codex_unity_generate_terrain` tool also requires `allowWrite:true`.
 
 Treat `allowWrite:true` as task-local consent for the specific call, not as permanent permission.
 
@@ -47,7 +74,9 @@ Treat `allowWrite:true` as task-local consent for the specific call, not as perm
 
 - After C# script changes, always run EditorRpc validation before finishing. If the task changed no scripts, RPC refresh can be skipped unless Unity-side state, assets, scenes, prefabs, or serialized data must be verified.
 - Prefer `codex_unity_validate_after_changes` with `allowWrite:true` after C# or asset changes. It clears the Console by default, runs `refresh_assets`, waits for Unity domain reload, polls `get_editor_state`, then calls `validate_workspace`.
-- During validation and RPC calls, automatically accept Unity scene reload dialogs when they appear, then continue waiting for EditorRpc instead of treating the modal reload prompt as a hard failure.
+- During validation and RPC calls, rely on the plugin's `autoAcceptSceneReload` background handler to accept Unity scene reload dialogs when they appear, then continue waiting for EditorRpc instead of treating the modal reload prompt as a hard failure.
+- Do not use Computer Use, screenshots, foreground mouse clicks, or keyboard input to dismiss Unity scene reload dialogs. If a reload dialog blocks RPC, retry the Codex Unity tool with `autoAcceptSceneReload:true` or use a Codex Unity validation call that includes the same wait pump.
+- Avoid directly patching a `.unity` scene file that is currently open in the Editor. Prefer EditorRpc, serialized asset edits, or project editor tools that save assets without rewriting the open scene. If a scene YAML edit is unavoidable, expect a reload dialog and handle it through `autoAcceptSceneReload`, not window automation.
 - When using raw RPC calls instead, run `refresh_assets`, wait for Unity domain reload, then call `get_editor_state`.
 - If refresh or domain reload temporarily stops the RPC server, wait 8 to 15 seconds and retry once or twice.
 - Use `read_console` and `validate_workspace` when available to check compile and import errors.

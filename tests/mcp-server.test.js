@@ -99,6 +99,7 @@ test("MCP initialize and tools/list work", async () => {
     const names = list.result.tools.map((tool) => tool.name);
     assert.ok(names.includes("codex_unity_rpc_call"));
     assert.ok(names.includes("codex_unity_rpc_methods"));
+    assert.ok(names.includes("codex_unity_generate_terrain"));
     assert.ok(names.includes("codex_unity_update_status"));
   } finally {
     mcp.stop();
@@ -135,6 +136,66 @@ test("MCP write guard allows mutating calls with allowWrite", async () => {
       });
       assert.equal(response.result.isError, false);
       assert.match(response.result.content[0].text, /set_transform/);
+    } finally {
+      mcp.stop();
+    }
+  });
+});
+
+test("MCP terrain generation refuses to run without allowWrite", async () => {
+  const mcp = startMcp();
+  try {
+    const response = await mcp.request("tools/call", {
+      name: "codex_unity_generate_terrain",
+      arguments: { description: "rolling hills", skipUpdateCheck: true },
+    });
+    assert.equal(response.result.isError, true);
+    assert.match(response.result.content[0].text, /allowWrite/);
+  } finally {
+    mcp.stop();
+  }
+});
+
+test("MCP terrain generation maps recipe objects to create_terrain", async () => {
+  let capturedRequest = null;
+  await withRpcServer((request) => {
+    capturedRequest = request;
+    return {
+      request_id: request.request_id,
+      success: true,
+      message: "terrain",
+      payload_json: JSON.stringify({ method: request.method, args: request.args }),
+      processed_at_utc: "now",
+    };
+  }, async (port) => {
+    const mcp = startMcp();
+    try {
+      const response = await mcp.request("tools/call", {
+        name: "codex_unity_generate_terrain",
+        arguments: {
+          port,
+          allowWrite: true,
+          skipUpdateCheck: true,
+          description: "ridge and valley",
+          terrainName: "SemanticTerrain",
+          heightmapResolution: 129,
+          terrainLayerPaths: ["Assets/TerrainLayers/Grass.terrainlayer"],
+          recipe: {
+            baseHeight: 0.2,
+            noise: { amplitude: 0.03, frequency: 2 },
+            features: [{ type: "hill", x: 0.5, z: 0.5, radius: 0.25, height: 0.3 }],
+          },
+        },
+      });
+      const payload = JSON.parse(response.result.content[0].text).payload;
+      assert.equal(response.result.isError, false);
+      assert.equal(capturedRequest.method, "create_terrain");
+      assert.equal(capturedRequest.args.terrain_name, "SemanticTerrain");
+      assert.equal(capturedRequest.args.heightmap_resolution, 129);
+      assert.deepEqual(capturedRequest.args.terrain_layer_paths, ["Assets/TerrainLayers/Grass.terrainlayer"]);
+      assert.match(capturedRequest.args.recipe_json, /base_height/);
+      assert.match(capturedRequest.args.recipe_json, /features/);
+      assert.equal(payload.method, "create_terrain");
     } finally {
       mcp.stop();
     }

@@ -30,7 +30,7 @@ const updateCheckProperties = {
 const rpcWaitProperties = {
   autoAcceptSceneReload: {
     type: "boolean",
-    description: "Automatically click Unity scene reload dialogs while waiting. Default true on Windows.",
+    description: "Automatically accept Unity scene reload dialogs in the background while waiting. Default true on Windows.",
   },
 };
 
@@ -93,6 +93,32 @@ const tools = [
         ...updateCheckProperties,
       },
       required: ["method"],
+    },
+  },
+  {
+    name: "codex_unity_generate_terrain",
+    description: "Create a Unity Terrain through EditorRpc create_terrain from a description or structured recipe.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        description: { type: "string", description: "Optional semantic terrain description." },
+        recipe: { type: "object", description: "Optional structured terrain recipe object." },
+        recipeJson: { type: "string", description: "Optional structured terrain recipe JSON." },
+        terrainName: { type: "string", description: "Terrain GameObject name. Default Generated_Terrain." },
+        scenePath: { type: "string", description: "Optional loaded scene path. Defaults to the active scene." },
+        position: { type: "string", description: "Terrain world position as x,y,z. Default 0,0,0." },
+        size: { type: "string", description: "Terrain size as x,y,z. Default 256,40,256." },
+        heightmapResolution: { type: "number", description: "Heightmap resolution: 33, 65, 129, 257, 513, or 1025." },
+        terrainLayerPaths: { type: "array", items: { type: "string" }, description: "Optional TerrainLayer asset paths." },
+        saveScene: { type: "boolean", description: "Save the scene after creating the terrain. Default false." },
+        host: { type: "string", description: "EditorRpc host. Default 127.0.0.1." },
+        port: { type: "number", description: "EditorRpc port. Default 47841." },
+        timeoutSeconds: { type: "number", description: "Connection timeout. Default 30." },
+        allowWrite: { type: "boolean", description: "Required because terrain generation creates scene objects and assets." },
+        ...rpcWaitProperties,
+        ...updateCheckProperties,
+      },
+      required: ["allowWrite"],
     },
   },
   {
@@ -173,6 +199,51 @@ function withRpcWaitPump(args = {}) {
     ...args,
     onWait: dismissUnityReloadSceneDialog,
   };
+}
+
+function camelToSnake(value) {
+  return String(value || "").replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+
+function normalizeRecipeKeys(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeRecipeKeys(item));
+  }
+  if (!value || typeof value !== "object") {
+    return value;
+  }
+  const normalized = {};
+  for (const [key, child] of Object.entries(value)) {
+    normalized[camelToSnake(key)] = normalizeRecipeKeys(child);
+  }
+  return normalized;
+}
+
+function buildTerrainRpcArgs(args = {}) {
+  const rpcArgs = {};
+  const mappings = {
+    description: "description",
+    terrainName: "terrain_name",
+    scenePath: "scene_path",
+    position: "position",
+    size: "size",
+    heightmapResolution: "heightmap_resolution",
+    saveScene: "save_scene",
+  };
+  for (const [source, target] of Object.entries(mappings)) {
+    if (args[source] !== undefined) {
+      rpcArgs[target] = args[source];
+    }
+  }
+  if (args.terrainLayerPaths !== undefined) {
+    rpcArgs.terrain_layer_paths = args.terrainLayerPaths;
+  }
+  if (args.recipeJson !== undefined && args.recipeJson !== null && String(args.recipeJson).trim() !== "") {
+    rpcArgs.recipe_json = String(args.recipeJson);
+  } else if (args.recipe !== undefined && args.recipe !== null) {
+    rpcArgs.recipe_json = JSON.stringify(normalizeRecipeKeys(args.recipe));
+  }
+  return rpcArgs;
 }
 
 async function runDoctor(args = {}) {
@@ -282,6 +353,27 @@ async function callTool(name, args = {}) {
       return toolResult(`EditorRpc method '${method}' looks mutating. Retry with allowWrite:true when this write is intended.`, true);
     }
     return toolResult(await callEditorRpc(withRpcWaitPump(args)));
+  }
+
+  if (name === "codex_unity_generate_terrain") {
+    if (args.allowWrite !== true) {
+      return toolResult(
+        "codex_unity_generate_terrain creates Unity Terrain assets and scene objects; retry with allowWrite:true when this write is intended.",
+        true
+      );
+    }
+    const rpcArgs = buildTerrainRpcArgs(args);
+    if (!rpcArgs.description && !rpcArgs.recipe_json) {
+      return toolResult("codex_unity_generate_terrain requires description, recipe, or recipeJson.", true);
+    }
+    return toolResult(await callEditorRpc(withRpcWaitPump({
+      host: args.host,
+      port: args.port,
+      timeoutSeconds: args.timeoutSeconds,
+      autoAcceptSceneReload: args.autoAcceptSceneReload,
+      method: "create_terrain",
+      arguments: rpcArgs,
+    })));
   }
 
   if (name === "codex_unity_validate_after_changes") {
