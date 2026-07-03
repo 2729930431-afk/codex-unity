@@ -32,6 +32,9 @@ assets and scene objects. It accepts a semantic `description`, a structured `rec
 `recipeJson`, then calls the Unity-side `create_terrain` method.
 The post-change validator also requires `allowWrite:true` because it refreshes assets and clears
 the Unity console by default.
+If EditorRpc cannot be reached, the validator returns a non-error skipped result by default
+(`validationSkipped:true`) instead of blocking the task. Pass
+`skipRpcValidationOnConnectionFailure:false` when strict RPC validation is required.
 Codex Unity tools accept Unity scene reload dialogs through the background `autoAcceptSceneReload`
 wait pump by default on Windows. Agents should rely on that path instead of using mouse, keyboard,
 or screenshot automation to dismiss Unity reload prompts.

@@ -74,6 +74,7 @@ Treat `allowWrite:true` as task-local consent for the specific call, not as perm
 
 - After C# script changes, always run EditorRpc validation before finishing. If the task changed no scripts, RPC refresh can be skipped unless Unity-side state, assets, scenes, prefabs, or serialized data must be verified.
 - Prefer `codex_unity_validate_after_changes` with `allowWrite:true` after C# or asset changes. It clears the Console by default, runs `refresh_assets`, waits for Unity domain reload, polls `get_editor_state`, then calls `validate_workspace`.
+- If EditorRpc cannot be reached, `codex_unity_validate_after_changes` may return `validationSkipped:true` with `ok:true` by default. Treat this as a skipped RPC validation, not a clean Unity compile; state the failed RPC connection and use static checks as the fallback. Pass `skipRpcValidationOnConnectionFailure:false` only when strict RPC validation is required.
 - During validation and RPC calls, rely on the plugin's `autoAcceptSceneReload` background handler to accept Unity scene reload dialogs when they appear, then continue waiting for EditorRpc instead of treating the modal reload prompt as a hard failure.
 - Do not use Computer Use, screenshots, foreground mouse clicks, or keyboard input to dismiss Unity scene reload dialogs. If a reload dialog blocks RPC, retry the Codex Unity tool with `autoAcceptSceneReload:true` or use a Codex Unity validation call that includes the same wait pump.
 - Avoid directly patching a `.unity` scene file that is currently open in the Editor. Prefer EditorRpc, serialized asset edits, or project editor tools that save assets without rewriting the open scene. If a scene YAML edit is unavoidable, expect a reload dialog and handle it through `autoAcceptSceneReload`, not window automation.
@@ -102,4 +103,4 @@ Create a temporary `Assets/Editor/*.cs` script only as a last resort for a narro
 - `read_console` uses `count`, not `limit`.
 - `list_hierarchy` filters by scene and depth; use `find_game_objects` first when locating a specific object.
 - Avoid shell or file round-trips for JSON containing non-ASCII paths or `&`; pass structured objects through MCP when possible.
-- `codex_unity_validate_after_changes` is the preferred post-edit compile gate; if it returns `ok:false`, inspect its `validation.consoleEntries` before claiming the Unity compile is clean.
+- `codex_unity_validate_after_changes` is the preferred post-edit compile gate; if it returns `ok:false`, inspect its `validation.consoleEntries` before claiming the Unity compile is clean. If it returns `validationSkipped:true`, do not claim Unity compile/console validation passed.

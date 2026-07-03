@@ -137,6 +137,10 @@ const tools = [
         ...rpcWaitProperties,
         consoleCount: { type: "number", description: "Recent console entry count. Default 30." },
         clearConsoleFirst: { type: "boolean", description: "Clear console before refreshing. Default true." },
+        skipRpcValidationOnConnectionFailure: {
+          type: "boolean",
+          description: "Return a skipped non-error result when EditorRpc cannot be reached. Default true; pass false for strict validation.",
+        },
         includeLoadedScenes: { type: "boolean", description: "Include loaded scene summary. Default true." },
         includeHierarchy: { type: "boolean", description: "Include hierarchy snapshot. Default false." },
         scenePath: { type: "string", description: "Optional scene path for hierarchy snapshot." },

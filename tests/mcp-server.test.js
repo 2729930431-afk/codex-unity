@@ -79,6 +79,14 @@ async function withRpcServer(handler, callback) {
   }
 }
 
+async function getUnusedPort() {
+  const server = net.createServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
 function makeUnityProject() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "codex-unity-mcp-"));
   fs.mkdirSync(path.join(root, "Packages"), { recursive: true });
@@ -270,6 +278,32 @@ test("MCP validate-after-changes refreshes, waits for idle, and validates consol
       mcp.stop();
     }
   });
+});
+
+test("MCP validate-after-changes skips cleanly when EditorRpc is unreachable", async () => {
+  const port = await getUnusedPort();
+  const mcp = startMcp();
+  try {
+    const response = await mcp.request("tools/call", {
+      name: "codex_unity_validate_after_changes",
+      arguments: {
+        port,
+        allowWrite: true,
+        skipUpdateCheck: true,
+        clearConsoleFirst: false,
+        initialWaitSeconds: 0,
+        timeoutSeconds: 1,
+      },
+    });
+    const payload = JSON.parse(response.result.content[0].text);
+    assert.equal(response.result.isError, false);
+    assert.equal(payload.ok, true);
+    assert.equal(payload.validationSkipped, true);
+    assert.match(payload.skipReason, /EditorRpc/);
+    assert.equal(payload.validation, null);
+  } finally {
+    mcp.stop();
+  }
 });
 
 test("MCP install tool refuses to edit without allowWrite", async () => {

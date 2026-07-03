@@ -1,6 +1,6 @@
 {
   "name": "codex-unity",
-  "version": "0.1.0+codex.20260702041338",
+  "version": "0.1.0+codex.20260703115021",
   "description": "Codex-side Unity automation through the reusable com.codex.editor-rpc protocol layer.",
   "author": {
     "name": "2729930431-afk",

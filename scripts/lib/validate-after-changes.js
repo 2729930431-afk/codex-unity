@@ -33,6 +33,36 @@ function errorMessage(error) {
   return error && error.message ? error.message : String(error);
 }
 
+function isRpcConnectionFailureMessage(message) {
+  return /Could not connect to EditorRpc|Timed out waiting for EditorRpc|EditorRpc closed the connection|RPC server stopped/i.test(
+    String(message || "")
+  );
+}
+
+function isRpcConnectionFailureStep(step) {
+  return Boolean(step && step.rpcConnectionFailed);
+}
+
+function shouldSkipRpcValidation(options, steps) {
+  return options.skipRpcValidationOnConnectionFailure !== false && steps.some(isRpcConnectionFailureStep);
+}
+
+function buildSkippedResult({ steps, stateResponse, reason }) {
+  const editorState = stateResponse && stateResponse.payload ? stateResponse.payload : null;
+  return {
+    ok: true,
+    validationSkipped: true,
+    skipReason: reason,
+    message: "Unity RPC validation was skipped because EditorRpc could not be reached. No Unity console or compile validation was performed.",
+    editorIdle: null,
+    errorCount: null,
+    warningCount: null,
+    editorState,
+    validation: null,
+    steps,
+  };
+}
+
 function buildRpcOptions(options, method, args = {}) {
   return {
     host: options.host,
@@ -48,17 +78,23 @@ function buildRpcOptions(options, method, args = {}) {
 async function callStep(options, steps, method, args = {}) {
   try {
     const response = await callEditorRpc(buildRpcOptions(options, method, args));
-    steps.push({
+    const step = {
       step: method,
       success: response.success,
       message: response.message,
-    });
+    };
+    if (!response.success && isRpcConnectionFailureMessage(response.message)) {
+      step.rpcConnectionFailed = true;
+    }
+    steps.push(step);
     return response;
   } catch (error) {
+    const message = errorMessage(error);
     steps.push({
       step: method,
       success: false,
-      message: errorMessage(error),
+      message,
+      rpcConnectionFailed: isRpcConnectionFailureMessage(message),
     });
     return null;
   }
@@ -132,9 +168,15 @@ async function runValidateAfterChanges(options = {}) {
 
   if (options.clearConsoleFirst !== false) {
     await callStep(options, steps, "clear_console");
+    if (shouldSkipRpcValidation(options, steps) && !steps.some((step) => step.success)) {
+      return buildSkippedResult({ steps, stateResponse: null, reason: steps[steps.length - 1].message });
+    }
   }
 
-  await callStep(options, steps, "refresh_assets");
+  const refreshResponse = await callStep(options, steps, "refresh_assets");
+  if (shouldSkipRpcValidation(options, steps) && !(refreshResponse && refreshResponse.success)) {
+    return buildSkippedResult({ steps, stateResponse: null, reason: steps[steps.length - 1].message });
+  }
 
   if (initialWaitSeconds > 0) {
     steps.push({ step: "wait_after_refresh", success: true, seconds: initialWaitSeconds });
@@ -153,11 +195,19 @@ async function runValidateAfterChanges(options = {}) {
     }
   }
 
+  if (shouldSkipRpcValidation(options, steps) && !isEditorIdle(stateResponse)) {
+    return buildSkippedResult({ steps, stateResponse, reason: steps[steps.length - 1].message });
+  }
+
   const validationResponse = await callStep(options, steps, "validate_workspace", buildValidationArgs(options));
+  if (shouldSkipRpcValidation(options, steps) && !(validationResponse && validationResponse.success)) {
+    return buildSkippedResult({ steps, stateResponse, reason: steps[steps.length - 1].message });
+  }
   return buildResult({ steps, stateResponse, validationResponse });
 }
 
 module.exports = {
   runValidateAfterChanges,
   buildValidationArgs,
+  isRpcConnectionFailureMessage,
 };
