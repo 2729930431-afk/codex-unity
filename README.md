@@ -38,6 +38,12 @@ If EditorRpc cannot be reached, the validator returns a non-error skipped result
 Codex Unity tools accept Unity scene reload dialogs through the background `autoAcceptSceneReload`
 wait pump by default on Windows. Agents should rely on that path instead of using mouse, keyboard,
 or screenshot automation to dismiss Unity reload prompts.
+For model asset work (`.blend`, `.fbx`, meshes, rigs, Blender scene edits, or batch model
+processing), Codex Unity should hand the model step to the BlenderCodex plugin first. If the
+BlenderCodex plugin is not installed, download it from
+<https://github.com/2729930431-afk/BlenderCodex.git>, install it through that repository's
+marketplace instructions, then use Codex Unity for Unity-side reimport, prefab wiring, and
+validation.
 Normal tools check whether `codex-unity` and `com.codex.editor-rpc` are behind their GitHub remotes
 before running. Pass explicit repo paths when using non-standard local checkouts.
 

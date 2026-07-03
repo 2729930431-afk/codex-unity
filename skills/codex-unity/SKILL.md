@@ -62,6 +62,15 @@ Example:
 }
 ```
 
+## Model Asset Workflow
+
+When a Unity task involves model creation or edits, including `.blend`, `.fbx`, meshes, rigs, model import/export, Blender scene adjustments, mesh simplification, collider/proxy mesh generation from model geometry, or batch model processing, hand the model work to BlenderCodex before changing Unity-side prefabs or scenes.
+
+- Prefer the installed BlenderCodex plugin (`blendercodex` skills and `blendercodex_*` MCP tools) for model inspection, generation, conversion, and live Blender edits.
+- If BlenderCodex is not available in the current Codex session or local plugin list, download it from <https://github.com/2729930431-afk/BlenderCodex.git>, install it using that repository's marketplace instructions, then start a new Codex thread so its skills/tools are loaded.
+- Keep Unity-specific wiring in this plugin: after BlenderCodex produces or edits model assets, use Unity RPC to reimport assets, inspect prefabs/serialized fields, update scene or prefab references, and validate compile/import state.
+- Do not hand-edit binary model assets or create ad hoc Blender automation inside a Unity project when BlenderCodex can own the model step.
+
 ## Write Boundary
 
 Read methods may run directly. Mutating method prefixes such as `set_`, `create_`, `delete_`, `save_`, `refresh_`, `reimport_`, `open_`, `execute_`, `invoke_`, `batch_`, `enter_`, `exit_`, and `assign_` require `allowWrite:true`.
