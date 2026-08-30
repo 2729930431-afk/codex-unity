@@ -5,6 +5,7 @@ const path = require("path");
 const readline = require("readline");
 
 const { callEditorRpc, isWriteMethod, listMethods } = require("./lib/editor-rpc-client");
+const { filterMethodsByModule, getMethodsResponseError } = require("./lib/rpc-modules");
 const { getUpdateStatus, hasBlockingUpdates } = require("./lib/update-status");
 const { dismissUnityReloadSceneDialog } = require("./lib/unity-dialogs");
 const { runValidateAfterChanges } = require("./lib/validate-after-changes");
@@ -15,7 +16,7 @@ const {
 } = require("./lib/unity-manifest");
 
 const pluginRoot = path.resolve(__dirname, "..");
-const serverVersion = "0.1.0";
+const serverVersion = "0.2.0";
 
 const updateCheckProperties = {
   skipUpdateCheck: { type: "boolean", description: "Skip the pre-use plugin update gate for this call." },
@@ -68,6 +69,10 @@ const tools = [
     inputSchema: {
       type: "object",
       properties: {
+        module: {
+          type: "string",
+          description: "Optional EditorRpc module/category filter, for example ui, prefab, scene, assets, or terrain.",
+        },
         host: { type: "string" },
         port: { type: "number" },
         timeoutSeconds: { type: "number" },
@@ -345,7 +350,15 @@ async function callTool(name, args = {}) {
   }
 
   if (name === "codex_unity_rpc_methods") {
-    return toolResult(await listMethods(withRpcWaitPump(args)));
+    if (args.module !== undefined && typeof args.module !== "string") {
+      return toolResult("codex_unity_rpc_methods requires module to be a string when provided.", true);
+    }
+    const response = await listMethods(withRpcWaitPump(args));
+    const responseError = getMethodsResponseError(response);
+    if (responseError) {
+      return toolResult({ message: responseError, response }, true);
+    }
+    return toolResult(filterMethodsByModule(response, args.module));
   }
 
   if (name === "codex_unity_rpc_call") {
@@ -445,7 +458,16 @@ rl.on("line", async (line) => {
     }
     if (method === "tools/call") {
       const params = request.params || {};
-      send({ jsonrpc: "2.0", id, result: await callTool(params.name, params.arguments || {}) });
+      const toolArguments = params.arguments === undefined ? {} : params.arguments;
+      if (!toolArguments || typeof toolArguments !== "object" || Array.isArray(toolArguments)) {
+        send({
+          jsonrpc: "2.0",
+          id,
+          result: toolResult("tools/call arguments must be an object when provided.", true),
+        });
+        return;
+      }
+      send({ jsonrpc: "2.0", id, result: await callTool(params.name, toolArguments) });
       return;
     }
     send({ jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${method}` } });

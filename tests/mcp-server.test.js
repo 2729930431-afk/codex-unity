@@ -128,6 +128,89 @@ test("MCP write guard blocks mutating calls without allowWrite", async () => {
   }
 });
 
+test("MCP method discovery filters parsed and raw payloads by module", async () => {
+  const payload = {
+    returnedCount: 2,
+    methods: [
+      { name: "get_editor_state", category: "system", module: "system" },
+      { name: "list_ui_roots", category: "ui", module: "ui" },
+    ],
+  };
+  await withRpcServer((request) => ({
+    request_id: request.request_id,
+    success: true,
+    message: "methods",
+    payload_json: JSON.stringify(payload),
+    processed_at_utc: "now",
+  }), async (port) => {
+    const mcp = startMcp();
+    try {
+      const response = await mcp.request("tools/call", {
+        name: "codex_unity_rpc_methods",
+        arguments: { module: "ui", port, skipUpdateCheck: true },
+      });
+      const result = JSON.parse(response.result.content[0].text);
+      const rawPayload = JSON.parse(result.raw.payload_json);
+      assert.equal(response.result.isError, false);
+      assert.equal(result.payload.returnedCount, 1);
+      assert.equal(result.payload.methods[0].name, "list_ui_roots");
+      assert.equal(rawPayload.returnedCount, 1);
+      assert.equal(rawPayload.methods[0].name, "list_ui_roots");
+    } finally {
+      mcp.stop();
+    }
+  });
+});
+
+test("MCP method discovery rejects a non-string module", async () => {
+  const mcp = startMcp();
+  try {
+    const response = await mcp.request("tools/call", {
+      name: "codex_unity_rpc_methods",
+      arguments: { module: { invalid: true }, skipUpdateCheck: true },
+    });
+    assert.equal(response.result.isError, true);
+    assert.match(response.result.content[0].text, /module to be a string/);
+  } finally {
+    mcp.stop();
+  }
+});
+
+test("MCP method discovery reports EditorRpc failure and malformed schema", async () => {
+  const responses = [
+    { success: false, message: "list failed", payload_json: "", processed_at_utc: "now" },
+    { success: true, message: "bad payload", payload_json: "not-json", processed_at_utc: "now" },
+  ];
+  for (const rpcResponse of responses) {
+    await withRpcServer((request) => ({ request_id: request.request_id, ...rpcResponse }), async (port) => {
+      const mcp = startMcp();
+      try {
+        const response = await mcp.request("tools/call", {
+          name: "codex_unity_rpc_methods",
+          arguments: { module: "ui", port, skipUpdateCheck: true },
+        });
+        assert.equal(response.result.isError, true);
+      } finally {
+        mcp.stop();
+      }
+    });
+  }
+});
+
+test("MCP tools/call rejects non-object arguments", async () => {
+  const mcp = startMcp();
+  try {
+    const response = await mcp.request("tools/call", {
+      name: "codex_unity_rpc_methods",
+      arguments: "ui",
+    });
+    assert.equal(response.result.isError, true);
+    assert.match(response.result.content[0].text, /arguments must be an object/);
+  } finally {
+    mcp.stop();
+  }
+});
+
 test("MCP write guard allows mutating calls with allowWrite", async () => {
   await withRpcServer((request) => ({
     request_id: request.request_id,

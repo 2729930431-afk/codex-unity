@@ -7,7 +7,7 @@ It provides:
 
 - A Codex plugin manifest and skill.
 - An MCP stdio server.
-- Dynamic Unity EditorRpc method discovery through `list_methods`.
+- Dynamic Unity EditorRpc method discovery through `list_methods`, with optional module filtering.
 - A guarded generic RPC call tool for all current and future EditorRpc methods.
 - A high-level semantic terrain generation tool backed by the Unity-side `create_terrain` RPC.
 - A post-change validation tool that refreshes Unity, waits for domain reload, and checks compile/console state.
@@ -25,6 +25,12 @@ The Unity-side protocol layer remains a separate package. This repository does n
 - `codex_unity_generate_terrain`
 - `codex_unity_validate_after_changes`
 - `codex_unity_install_editor_rpc`
+
+`codex_unity_rpc_methods` accepts an optional `module` value such as `ui`, `prefab`, `scene`,
+`assets`, `terrain`, or `animator`. It filters the live Unity schema rather than duplicating RPC
+definitions inside this plugin, so newly added EditorRpc methods remain available automatically.
+The module map is documented in
+[`skills/codex-unity/references/editor-rpc-modules.md`](skills/codex-unity/references/editor-rpc-modules.md).
 
 Mutating RPC method prefixes are blocked unless the caller passes `allowWrite:true`.
 `codex_unity_generate_terrain` also requires `allowWrite:true` because it creates TerrainData

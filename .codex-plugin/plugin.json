@@ -1,6 +1,6 @@
 {
   "name": "codex-unity",
-  "version": "0.1.0+codex.20260703120802",
+  "version": "0.2.0+codex.20260830091630",
   "description": "Codex-side Unity automation through the reusable com.codex.editor-rpc protocol layer.",
   "author": {
     "name": "2729930431-afk",
@@ -20,11 +20,12 @@
   "interface": {
     "displayName": "Codex Unity",
     "shortDescription": "Control Unity Editor through EditorRpc.",
-    "longDescription": "Codex Unity adds MCP tools and a Codex skill for diagnosing Unity projects, checking Codex/Unity plugin update status, installing com.codex.editor-rpc, discovering available RPC methods, calling any EditorRpc method through a guarded dynamic interface, generating semantic Unity Terrain through EditorRpc, routing model asset work through BlenderCodex, and validating Unity after script changes.",
+    "longDescription": "Codex Unity adds MCP tools and a Codex skill for diagnosing Unity projects, checking plugin update status, installing com.codex.editor-rpc, discovering live RPC methods by functional module, calling any EditorRpc method through a guarded dynamic interface, generating semantic Unity Terrain, routing model asset work through BlenderCodex, and validating Unity after script changes.",
     "developerName": "2729930431-afk",
     "category": "Developer Tools",
     "capabilities": [
       "Unity EditorRpc discovery",
+      "Module-filtered RPC discovery",
       "Dynamic RPC calls",
       "Semantic Terrain generation",
       "BlenderCodex model workflow handoff",
@@ -36,12 +37,8 @@
     ],
     "defaultPrompt": [
       "Use $codex-unity to check whether my Unity project can be controlled through EditorRpc.",
-      "Use $codex-unity to check codex-unity and com.codex.editor-rpc update status.",
-      "Use $codex-unity to list Unity EditorRpc methods and call one safely.",
-      "Use $codex-unity to generate Unity Terrain from a semantic description or recipe.",
-      "Use $codex-unity to route Unity model asset edits through BlenderCodex before reimporting assets.",
-      "Use $codex-unity to validate Unity compilation after script edits.",
-      "Use $codex-unity to add com.codex.editor-rpc to a Unity project manifest."
+      "Use $codex-unity to list UI or Prefab EditorRpc methods by module and call one safely.",
+      "Use $codex-unity to validate Unity compilation after script edits."
     ]
   }
 }

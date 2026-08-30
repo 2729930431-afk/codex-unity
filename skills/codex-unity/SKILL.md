@@ -12,7 +12,9 @@ Use this skill to operate Unity through the reusable `com.codex.editor-rpc` pack
 1. Run `codex_unity_doctor` with `projectRoot` when a Unity project is known. The doctor checks both `codex-unity` and `com.codex.editor-rpc` update status before normal use.
 2. If the project lacks `com.codex.editor-rpc`, call `codex_unity_install_editor_rpc` only when the user intends to edit `Packages/manifest.json` and pass `allowWrite:true`.
 3. Ask the user to open Unity and enable `AI Tools > Editor RPC` when `codex_unity_doctor` cannot connect.
-4. Run `codex_unity_rpc_methods` before guessing method names.
+4. Run `codex_unity_rpc_methods` before guessing method names. Pass `module` when the task clearly belongs to UI, Prefab, Scene, Assets, Terrain, Animator, or another module.
+
+Read [references/editor-rpc-modules.md](references/editor-rpc-modules.md) when selecting a module or deciding whether a Prefab operation belongs to Prefab assets or loaded scenes.
 
 ## Update Gate
 
@@ -36,6 +38,8 @@ Use `codex_unity_rpc_call` for all EditorRpc methods:
 ```
 
 Use snake_case argument names exactly as returned by `codex_unity_rpc_methods`. Do not invent PowerShell-style named parameters such as `-filter` or camelCase names such as `assetPath`.
+
+Module filters only narrow the returned live schema. They do not add wrapper tools or change RPC method names, parameters, write guards, or payloads.
 
 ## Semantic Terrain
 
