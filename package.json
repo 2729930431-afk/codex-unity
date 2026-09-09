@@ -1,5 +1,5 @@
 {
-  "name": "unity-editor-bridge",
+  "name": "claude-code-unity",
   "version": "0.3.0",
   "private": true,
   "description": "Cross-agent Unity Editor RPC bridge for Codex and Claude Code.",

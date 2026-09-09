@@ -1,7 +1,7 @@
-# Unity Editor Bridge
+# ClaudeCode Unity
 
-Unity Editor Bridge is a cross-agent MCP plugin for controlling Unity Editor from Codex and Claude
-Code. It talks to the Unity-side Editor RPC implementation over local TCP and keeps all mutations
+ClaudeCode Unity is a Claude Code plugin for controlling Unity Editor. Its shared Unity Editor
+Bridge core also works in Codex. It talks to the Unity-side RPC implementation over local TCP and keeps mutations
 behind explicit `allowWrite:true` guards.
 
 The Unity package currently retains the legacy package identifier
@@ -30,7 +30,7 @@ claude --plugin-dir C:\Users\XT194\plugins\codex-unity
 ```
 
 For a persistent local install, link or copy the repository into
-`%USERPROFILE%\.claude\skills\unity-editor-bridge`. Start a new Claude Code session after installing.
+`%USERPROFILE%\.claude\skills\claude-code-unity`. Start a new Claude Code session after installing.
 
 ## Codex
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ClaudeCode Unity"
+  short_description: "Control Unity Editor through a cross-agent RPC bridge"
+  default_prompt: "Use $claude-code-unity to diagnose this Unity project, discover live Editor RPC methods, operate Unity safely, and validate the result."

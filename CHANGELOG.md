@@ -3,6 +3,7 @@
 ## 0.3.0
 
 - Added a Claude Code plugin manifest and persistent local-install support.
+- Renamed the Claude Code plugin and skill to `claude-code-unity` per the author's naming convention.
 - Renamed the public plugin/server/tool surface to Unity Editor Bridge and `unity_editor_*`.
 - Kept optional `codex_unity_*` aliases for existing Codex workflows.
 - Added agent-neutral repo-path and environment-variable names with legacy fallbacks.

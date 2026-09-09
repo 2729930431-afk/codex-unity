@@ -1,7 +1,7 @@
 {
-  "name": "unity-editor-bridge",
+  "name": "claude-code-unity",
   "version": "0.3.0",
-  "description": "Control and validate Unity Editor through a guarded, agent-neutral MCP bridge.",
+  "description": "ClaudeCode Unity integration backed by a guarded, agent-neutral Unity Editor MCP bridge.",
   "author": {
     "name": "2729930431-afk",
     "url": "https://github.com/2729930431-afk"

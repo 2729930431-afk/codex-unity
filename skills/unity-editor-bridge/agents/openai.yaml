@@ -1,4 +1,0 @@
-interface:
-  display_name: "Unity Editor Bridge"
-  short_description: "Control Unity Editor through a cross-agent RPC bridge"
-  default_prompt: "Use $unity-editor-bridge to diagnose this Unity project, discover live Editor RPC methods, operate Unity safely, and validate the result."

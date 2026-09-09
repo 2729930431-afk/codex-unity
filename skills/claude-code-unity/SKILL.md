@@ -1,9 +1,9 @@
 ---
-name: unity-editor-bridge
+name: claude-code-unity
 description: Control, inspect, edit, and validate a Unity project through the agent-neutral Unity Editor RPC bridge. Use for Unity scenes, Prefabs, assets, console, Play Mode, Terrain, Animator, UI, and Editor automation from Codex or Claude Code.
 ---
 
-# Unity Editor Bridge
+# ClaudeCode Unity
 
 Use the `unity_editor_*` MCP tools to operate Unity through the reusable Editor RPC package. The
 MCP server is client-neutral and works in Codex and Claude Code. The Unity-side package currently
