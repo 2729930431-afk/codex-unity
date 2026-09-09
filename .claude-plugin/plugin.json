@@ -16,6 +16,9 @@
     "claude-code",
     "codex"
   ],
+  "skills": [
+    "./platforms/claude/skills/"
+  ],
   "mcpServers": {
     "unity-editor": {
       "command": "node",

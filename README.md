@@ -4,6 +4,10 @@ ClaudeCode Unity is a Claude Code plugin for controlling Unity Editor. Its share
 Bridge core also works in Codex. It talks to the Unity-side RPC implementation over local TCP and keeps mutations
 behind explicit `allowWrite:true` guards.
 
+Platform-facing skills are separated so Codex loads only `skills/codex-unity`, while the canonical
+Claude Code skill lives at `platforms/claude/skills/claude-code-unity`. They share the same MCP
+server implementation.
+
 The Unity package currently retains the legacy package identifier
 [`com.codex.editor-rpc`](https://github.com/2729930431-afk/com.codex.editor-rpc) so existing projects
 do not break. Public plugin, server, skill, and tool names are agent-neutral.
@@ -35,7 +39,7 @@ For a persistent local install, link or copy the repository into
 ## Codex
 
 The existing Codex identity `codex-unity` remains for marketplace compatibility. Its MCP config
-enables both canonical and legacy MCP tool names.
+enables both canonical and legacy MCP tool names, and its UI remains named **Codex Unity**.
 
 ## Workflow
 

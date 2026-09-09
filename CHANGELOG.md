@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+- Split Codex and Claude Code skills into platform-specific directories so each client sees only its own branded skill.
+- Restored the Codex-facing display name, prompts, and skill to `Codex Unity` / `codex-unity`.
 - Added a Claude Code plugin manifest and persistent local-install support.
 - Renamed the Claude Code plugin and skill to `claude-code-unity` per the author's naming convention.
 - Renamed the public plugin/server/tool surface to Unity Editor Bridge and `unity_editor_*`.

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Codex Unity (Legacy Alias)"
-  short_description: "Compatibility alias for Unity Editor Bridge"
-  default_prompt: "Use $codex-unity as a compatibility alias, then follow $claude-code-unity and prefer unity_editor_* tools."
+  display_name: "Codex Unity"
+  short_description: "Control Unity Editor from Codex through Editor RPC"
+  default_prompt: "Use $codex-unity to diagnose this Unity project, discover live Editor RPC methods, operate Unity safely, and validate the result."

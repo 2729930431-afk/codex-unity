@@ -1,6 +1,6 @@
 {
   "name": "codex-unity",
-  "version": "0.3.0+codex.20260909112212",
+  "version": "0.3.0+codex.20260909113545",
   "description": "Cross-agent Unity Editor automation through a reusable Editor RPC protocol layer.",
   "author": {
     "name": "2729930431-afk",
@@ -19,9 +19,9 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "ClaudeCode Unity",
+    "displayName": "Codex Unity",
     "shortDescription": "Control Unity Editor through EditorRpc.",
-    "longDescription": "Unity Editor Bridge adds MCP tools and agent-neutral skills for diagnosing Unity projects, discovering live RPC methods, safely changing scenes and assets, generating Terrain, and validating Unity after changes. Legacy Codex tool aliases remain available.",
+    "longDescription": "Codex Unity adds MCP tools and a Codex-specific skill for diagnosing Unity projects, discovering live RPC methods, safely changing scenes and assets, generating Terrain, and validating Unity after changes. The MCP core remains shared with ClaudeCode Unity.",
     "developerName": "2729930431-afk",
     "category": "Developer Tools",
     "capabilities": [
@@ -37,9 +37,9 @@
       "MCP tools"
     ],
     "defaultPrompt": [
-      "Use $claude-code-unity to check whether my Unity project can be controlled through Editor RPC.",
-      "Use $claude-code-unity to safely inspect or edit a Unity scene or Prefab.",
-      "Use $claude-code-unity to validate Unity after script or asset changes."
+      "Use $codex-unity to check whether my Unity project can be controlled through Editor RPC.",
+      "Use $codex-unity to safely inspect or edit a Unity scene or Prefab.",
+      "Use $codex-unity to validate Unity after script or asset changes."
     ]
   }
 }

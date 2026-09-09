@@ -1,6 +1,6 @@
-# EditorRpc Module Routing
+# Editor RPC module routing
 
-Use `codex_unity_rpc_methods` with the narrowest relevant `module` value, then call the returned method through `codex_unity_rpc_call`. The filter consumes each live method's additive `module` field and falls back to `category` for older EditorRpc packages; CodexUnity does not duplicate Unity-side schemas.
+Use `unity_editor_rpc_methods` with the narrowest relevant `module` value, then call the returned method through `unity_editor_rpc_call`. The filter consumes each live method's additive `module` field and falls back to `category` for older Editor RPC packages.
 
 | Module filter | Use for |
 | --- | --- |
