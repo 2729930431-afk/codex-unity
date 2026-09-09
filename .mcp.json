@@ -1,12 +1,16 @@
 {
   "mcpServers": {
-    "codex-unity": {
+    "unity-editor": {
       "cwd": ".",
       "command": "node",
       "args": [
         ".\\scripts\\mcp-server.js"
       ],
-      "note": "Codex-side Unity EditorRpc adapter. It talks to com.codex.editor-rpc over local TCP and does not include Unity-side code."
+      "env": {
+        "UNITY_EDITOR_BRIDGE_CLIENT": "codex",
+        "UNITY_EDITOR_BRIDGE_INCLUDE_LEGACY_TOOLS": "1"
+      },
+      "note": "Cross-agent Unity Editor RPC bridge with legacy Codex tool aliases enabled."
     }
   }
 }

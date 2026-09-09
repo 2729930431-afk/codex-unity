@@ -11,9 +11,10 @@ const test = require("node:test");
 const SERVER_PATH = path.resolve(__dirname, "..", "scripts", "mcp-server.js");
 const PACKAGE_NAME = "com.codex.editor-rpc";
 
-function startMcp() {
+function startMcp(extraEnv = {}) {
   const child = spawn(process.execPath, [SERVER_PATH], {
     cwd: path.resolve(__dirname, ".."),
+    env: { ...process.env, ...extraEnv },
     stdio: ["pipe", "pipe", "pipe"],
   });
   const pending = new Map();
@@ -102,13 +103,27 @@ test("MCP initialize and tools/list work", async () => {
   const mcp = startMcp();
   try {
     const init = await mcp.request("initialize", { protocolVersion: "2024-11-05" });
-    assert.equal(init.result.serverInfo.name, "codex-unity");
+    assert.equal(init.result.serverInfo.name, "unity-editor-bridge");
     const list = await mcp.request("tools/list", {});
     const names = list.result.tools.map((tool) => tool.name);
+    assert.ok(names.includes("unity_editor_rpc_call"));
+    assert.ok(names.includes("unity_editor_rpc_methods"));
+    assert.ok(names.includes("unity_editor_generate_terrain"));
+    assert.ok(names.includes("unity_editor_update_status"));
+    assert.ok(!names.some((name) => name.startsWith("codex_unity_")));
+  } finally {
+    mcp.stop();
+  }
+});
+
+test("Codex compatibility mode exposes legacy tool aliases", async () => {
+  const mcp = startMcp({ UNITY_EDITOR_BRIDGE_INCLUDE_LEGACY_TOOLS: "1" });
+  try {
+    const list = await mcp.request("tools/list", {});
+    const names = list.result.tools.map((tool) => tool.name);
+    assert.ok(names.includes("unity_editor_rpc_call"));
     assert.ok(names.includes("codex_unity_rpc_call"));
-    assert.ok(names.includes("codex_unity_rpc_methods"));
-    assert.ok(names.includes("codex_unity_generate_terrain"));
-    assert.ok(names.includes("codex_unity_update_status"));
+    assert.ok(names.includes("codex_unity_install_editor_rpc"));
   } finally {
     mcp.stop();
   }
@@ -118,7 +133,7 @@ test("MCP write guard blocks mutating calls without allowWrite", async () => {
   const mcp = startMcp();
   try {
     const response = await mcp.request("tools/call", {
-      name: "codex_unity_rpc_call",
+      name: "unity_editor_rpc_call",
       arguments: { method: "set_transform", skipUpdateCheck: true },
     });
     assert.equal(response.result.isError, true);
@@ -146,7 +161,7 @@ test("MCP method discovery filters parsed and raw payloads by module", async () 
     const mcp = startMcp();
     try {
       const response = await mcp.request("tools/call", {
-        name: "codex_unity_rpc_methods",
+        name: "unity_editor_rpc_methods",
         arguments: { module: "ui", port, skipUpdateCheck: true },
       });
       const result = JSON.parse(response.result.content[0].text);
@@ -166,7 +181,7 @@ test("MCP method discovery rejects a non-string module", async () => {
   const mcp = startMcp();
   try {
     const response = await mcp.request("tools/call", {
-      name: "codex_unity_rpc_methods",
+      name: "unity_editor_rpc_methods",
       arguments: { module: { invalid: true }, skipUpdateCheck: true },
     });
     assert.equal(response.result.isError, true);
@@ -186,7 +201,7 @@ test("MCP method discovery reports EditorRpc failure and malformed schema", asyn
       const mcp = startMcp();
       try {
         const response = await mcp.request("tools/call", {
-          name: "codex_unity_rpc_methods",
+          name: "unity_editor_rpc_methods",
           arguments: { module: "ui", port, skipUpdateCheck: true },
         });
         assert.equal(response.result.isError, true);
@@ -201,7 +216,7 @@ test("MCP tools/call rejects non-object arguments", async () => {
   const mcp = startMcp();
   try {
     const response = await mcp.request("tools/call", {
-      name: "codex_unity_rpc_methods",
+      name: "unity_editor_rpc_methods",
       arguments: "ui",
     });
     assert.equal(response.result.isError, true);
@@ -222,7 +237,7 @@ test("MCP write guard allows mutating calls with allowWrite", async () => {
     const mcp = startMcp();
     try {
       const response = await mcp.request("tools/call", {
-        name: "codex_unity_rpc_call",
+        name: "unity_editor_rpc_call",
         arguments: { method: "set_transform", port, allowWrite: true, skipUpdateCheck: true },
       });
       assert.equal(response.result.isError, false);
@@ -237,7 +252,7 @@ test("MCP terrain generation refuses to run without allowWrite", async () => {
   const mcp = startMcp();
   try {
     const response = await mcp.request("tools/call", {
-      name: "codex_unity_generate_terrain",
+      name: "unity_editor_generate_terrain",
       arguments: { description: "rolling hills", skipUpdateCheck: true },
     });
     assert.equal(response.result.isError, true);
@@ -262,7 +277,7 @@ test("MCP terrain generation maps recipe objects to create_terrain", async () =>
     const mcp = startMcp();
     try {
       const response = await mcp.request("tools/call", {
-        name: "codex_unity_generate_terrain",
+        name: "unity_editor_generate_terrain",
         arguments: {
           port,
           allowWrite: true,
@@ -297,7 +312,7 @@ test("MCP validate-after-changes refuses to run without allowWrite", async () =>
   const mcp = startMcp();
   try {
     const response = await mcp.request("tools/call", {
-      name: "codex_unity_validate_after_changes",
+      name: "unity_editor_validate_after_changes",
       arguments: { skipUpdateCheck: true },
     });
     assert.equal(response.result.isError, true);
@@ -344,7 +359,7 @@ test("MCP validate-after-changes refreshes, waits for idle, and validates consol
     const mcp = startMcp();
     try {
       const response = await mcp.request("tools/call", {
-        name: "codex_unity_validate_after_changes",
+        name: "unity_editor_validate_after_changes",
         arguments: {
           port,
           allowWrite: true,
@@ -368,7 +383,7 @@ test("MCP validate-after-changes skips cleanly when EditorRpc is unreachable", a
   const mcp = startMcp();
   try {
     const response = await mcp.request("tools/call", {
-      name: "codex_unity_validate_after_changes",
+      name: "unity_editor_validate_after_changes",
       arguments: {
         port,
         allowWrite: true,
@@ -394,7 +409,7 @@ test("MCP install tool refuses to edit without allowWrite", async () => {
   const mcp = startMcp();
   try {
     const response = await mcp.request("tools/call", {
-      name: "codex_unity_install_editor_rpc",
+      name: "unity_editor_install_rpc",
       arguments: { projectRoot: root, skipUpdateCheck: true },
     });
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "Packages", "manifest.json"), "utf8"));
@@ -410,7 +425,7 @@ test("MCP install tool writes manifest with allowWrite", async () => {
   const mcp = startMcp();
   try {
     const response = await mcp.request("tools/call", {
-      name: "codex_unity_install_editor_rpc",
+      name: "unity_editor_install_rpc",
       arguments: { projectRoot: root, allowWrite: true, skipUpdateCheck: true },
     });
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "Packages", "manifest.json"), "utf8"));

@@ -1,63 +1,56 @@
-# Codex Unity
+# Unity Editor Bridge
 
-Codex Unity is the Codex-side companion for the Unity package
-[`com.codex.editor-rpc`](https://github.com/2729930431-afk/com.codex.editor-rpc).
+Unity Editor Bridge is a cross-agent MCP plugin for controlling Unity Editor from Codex and Claude
+Code. It talks to the Unity-side Editor RPC implementation over local TCP and keeps all mutations
+behind explicit `allowWrite:true` guards.
 
-It provides:
+The Unity package currently retains the legacy package identifier
+[`com.codex.editor-rpc`](https://github.com/2729930431-afk/com.codex.editor-rpc) so existing projects
+do not break. Public plugin, server, skill, and tool names are agent-neutral.
 
-- A Codex plugin manifest and skill.
-- An MCP stdio server.
-- Dynamic Unity EditorRpc method discovery through `list_methods`, with optional module filtering.
-- A guarded generic RPC call tool for all current and future EditorRpc methods.
-- A high-level semantic terrain generation tool backed by the Unity-side `create_terrain` RPC.
-- A post-change validation tool that refreshes Unity, waits for domain reload, and checks compile/console state.
-- A pre-use update gate for the Codex plugin and Unity EditorRpc package repositories.
-- A Unity `Packages/manifest.json` helper for installing the EditorRpc UPM package.
+## Canonical MCP tools
 
-The Unity-side protocol layer remains a separate package. This repository does not vendor or replace it.
+- `unity_editor_doctor`
+- `unity_editor_update_status`
+- `unity_editor_rpc_methods`
+- `unity_editor_rpc_call`
+- `unity_editor_generate_terrain`
+- `unity_editor_validate_after_changes`
+- `unity_editor_install_rpc`
 
-## MCP Tools
+Codex loads the former `codex_unity_*` names as compatibility aliases. Claude Code exposes only the
+canonical names to keep its tool surface clean.
 
-- `codex_unity_doctor`
-- `codex_unity_update_status`
-- `codex_unity_rpc_methods`
-- `codex_unity_rpc_call`
-- `codex_unity_generate_terrain`
-- `codex_unity_validate_after_changes`
-- `codex_unity_install_editor_rpc`
+## Claude Code
 
-`codex_unity_rpc_methods` accepts an optional `module` value such as `ui`, `prefab`, `scene`,
-`assets`, `terrain`, or `animator`. It filters the live Unity schema rather than duplicating RPC
-definitions inside this plugin, so newly added EditorRpc methods remain available automatically.
-The module map is documented in
-[`skills/codex-unity/references/editor-rpc-modules.md`](skills/codex-unity/references/editor-rpc-modules.md).
+The plugin includes `.claude-plugin/plugin.json`. During development, load it with:
 
-Mutating RPC method prefixes are blocked unless the caller passes `allowWrite:true`.
-`codex_unity_generate_terrain` also requires `allowWrite:true` because it creates TerrainData
-assets and scene objects. It accepts a semantic `description`, a structured `recipe` object, or
-`recipeJson`, then calls the Unity-side `create_terrain` method.
-The post-change validator also requires `allowWrite:true` because it refreshes assets and clears
-the Unity console by default.
-If EditorRpc cannot be reached, the validator returns a non-error skipped result by default
-(`validationSkipped:true`) instead of blocking the task. Pass
-`skipRpcValidationOnConnectionFailure:false` when strict RPC validation is required.
-Codex Unity tools accept Unity scene reload dialogs through the background `autoAcceptSceneReload`
-wait pump by default on Windows. Agents should rely on that path instead of using mouse, keyboard,
-or screenshot automation to dismiss Unity reload prompts.
-For model asset work (`.blend`, `.fbx`, meshes, rigs, Blender scene edits, or batch model
-processing), Codex Unity should hand the model step to the BlenderCodex plugin first. If the
-BlenderCodex plugin is not installed, download it from
-<https://github.com/2729930431-afk/BlenderCodex.git>, install it through that repository's
-marketplace instructions, then use Codex Unity for Unity-side reimport, prefab wiring, and
-validation.
-Normal tools check whether `codex-unity` and `com.codex.editor-rpc` are behind their GitHub remotes
-before running. Pass explicit repo paths when using non-standard local checkouts.
+```powershell
+claude --plugin-dir C:\Users\XT194\plugins\codex-unity
+```
+
+For a persistent local install, link or copy the repository into
+`%USERPROFILE%\.claude\skills\unity-editor-bridge`. Start a new Claude Code session after installing.
+
+## Codex
+
+The existing Codex identity `codex-unity` remains for marketplace compatibility. Its MCP config
+enables both canonical and legacy MCP tool names.
+
+## Workflow
+
+1. Open the Unity project and enable `AI Tools > Editor RPC`.
+2. Run `unity_editor_doctor` with the project root.
+3. Discover methods with `unity_editor_rpc_methods`, optionally filtering by module.
+4. Call methods through `unity_editor_rpc_call`; pass `allowWrite:true` for mutations.
+5. Run `unity_editor_validate_after_changes` after C# or asset changes.
 
 ## Development
 
 ```powershell
 node scripts/check-line-counts.js
 node --test tests/*.test.js
+claude plugin validate . --strict
 ```
 
 All scripts are expected to stay under 800 lines.

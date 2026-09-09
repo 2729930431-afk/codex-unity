@@ -1,4 +1,4 @@
 interface:
-  display_name: "Codex Unity"
-  short_description: "Control Unity Editor through com.codex.editor-rpc"
-  default_prompt: "Use $codex-unity to diagnose my Unity project, list EditorRpc methods, and call Unity safely through MCP."
+  display_name: "Codex Unity (Legacy Alias)"
+  short_description: "Compatibility alias for Unity Editor Bridge"
+  default_prompt: "Use $codex-unity as a compatibility alias, then follow $unity-editor-bridge and prefer unity_editor_* tools."

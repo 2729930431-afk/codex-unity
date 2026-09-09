@@ -16,13 +16,15 @@ const {
 } = require("./lib/unity-manifest");
 
 const pluginRoot = path.resolve(__dirname, "..");
-const serverVersion = "0.2.0";
+const serverVersion = "0.3.0";
+const TOOL_PREFIX = "unity_editor_";
+const LEGACY_TOOL_PREFIX = "codex_unity_";
 
 const updateCheckProperties = {
   skipUpdateCheck: { type: "boolean", description: "Skip the pre-use plugin update gate for this call." },
   forceUpdateCheck: { type: "boolean", description: "Bypass the cached update status and query Git again." },
-  codexUnityRepoPath: { type: "string", description: "Optional local Git repo path for codex-unity." },
-  editorRpcRepoPath: { type: "string", description: "Optional local Git repo path for com.codex.editor-rpc." },
+  pluginRepoPath: { type: "string", description: "Optional local Git repo path for Unity Editor Bridge." },
+  editorRpcRepoPath: { type: "string", description: "Optional local Git repo path for the Unity Editor RPC package." },
   gitProxy: { type: "string", description: "Optional Git HTTP proxy, for example http://127.0.0.1:6789." },
   updateCheckTtlSeconds: { type: "number", description: "Update status cache TTL. Default 300 seconds." },
   skipRemoteCheck: { type: "boolean", description: "Only inspect local Git state without querying remotes." },
@@ -35,11 +37,11 @@ const rpcWaitProperties = {
   },
 };
 
-const tools = [
+const canonicalTools = [
   {
-    name: "codex_unity_doctor",
+    name: "unity_editor_doctor",
     description:
-      "Check CodexUnity, both plugin update states, optional Unity manifest state, and optional EditorRpc connectivity.",
+      "Check Unity Editor Bridge, plugin update states, optional Unity manifest state, and Editor RPC connectivity.",
     inputSchema: {
       type: "object",
       properties: {
@@ -53,8 +55,8 @@ const tools = [
     },
   },
   {
-    name: "codex_unity_update_status",
-    description: "Check whether codex-unity and com.codex.editor-rpc local repos match their GitHub remotes.",
+    name: "unity_editor_update_status",
+    description: "Check whether Unity Editor Bridge and its Unity Editor RPC package match their Git remotes.",
     inputSchema: {
       type: "object",
       properties: {
@@ -64,7 +66,7 @@ const tools = [
     },
   },
   {
-    name: "codex_unity_rpc_methods",
+    name: "unity_editor_rpc_methods",
     description: "Call EditorRpc list_methods and return the live method schema from Unity.",
     inputSchema: {
       type: "object",
@@ -82,7 +84,7 @@ const tools = [
     },
   },
   {
-    name: "codex_unity_rpc_call",
+    name: "unity_editor_rpc_call",
     description: "Call any Unity EditorRpc method through the dynamic guarded interface.",
     inputSchema: {
       type: "object",
@@ -101,7 +103,7 @@ const tools = [
     },
   },
   {
-    name: "codex_unity_generate_terrain",
+    name: "unity_editor_generate_terrain",
     description: "Create a Unity Terrain through EditorRpc create_terrain from a description or structured recipe.",
     inputSchema: {
       type: "object",
@@ -127,7 +129,7 @@ const tools = [
     },
   },
   {
-    name: "codex_unity_validate_after_changes",
+    name: "unity_editor_validate_after_changes",
     description:
       "After Unity C# or asset edits, refresh assets, wait for domain reload, then validate editor state and console errors.",
     inputSchema: {
@@ -158,8 +160,8 @@ const tools = [
     },
   },
   {
-    name: "codex_unity_install_editor_rpc",
-    description: "Add com.codex.editor-rpc as a Unity Package Manager Git dependency.",
+    name: "unity_editor_install_rpc",
+    description: "Add the Unity Editor RPC implementation as a Unity Package Manager dependency.",
     inputSchema: {
       type: "object",
       properties: {
@@ -172,6 +174,44 @@ const tools = [
     },
   },
 ];
+
+function makeLegacyTool(tool) {
+  const legacyName = tool.name.replace(TOOL_PREFIX, LEGACY_TOOL_PREFIX);
+  return {
+    ...tool,
+    name: legacyName === "codex_unity_install_rpc" ? "codex_unity_install_editor_rpc" : legacyName,
+    description: `[Legacy Codex-compatible alias] ${tool.description}`,
+    inputSchema: {
+      ...tool.inputSchema,
+      properties: {
+        ...(tool.inputSchema.properties || {}),
+        codexUnityRepoPath: {
+          type: "string",
+          description: "Deprecated alias for pluginRepoPath.",
+        },
+      },
+    },
+  };
+}
+
+const includeLegacyTools = process.env.UNITY_EDITOR_BRIDGE_INCLUDE_LEGACY_TOOLS === "1";
+const tools = includeLegacyTools
+  ? [...canonicalTools, ...canonicalTools.map(makeLegacyTool)]
+  : canonicalTools;
+
+function normalizeToolName(name) {
+  if (name === "codex_unity_install_editor_rpc") {
+    return "unity_editor_install_rpc";
+  }
+  return String(name || "").replace(/^codex_unity_/, TOOL_PREFIX);
+}
+
+function normalizeToolArgs(args = {}) {
+  if (args.pluginRepoPath || !args.codexUnityRepoPath) {
+    return args;
+  }
+  return { ...args, pluginRepoPath: args.codexUnityRepoPath };
+}
 
 function toolResult(value, isError = false) {
   const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
@@ -261,8 +301,8 @@ async function runDoctor(args = {}) {
     { name: "node", status: "pass", message: process.version },
     {
       name: "mcpConfig",
-      status: fs.existsSync(path.join(pluginRoot, ".mcp.json")) ? "pass" : "fail",
-      message: ".mcp.json",
+      status: fs.existsSync(path.join(pluginRoot, "scripts", "mcp-server.js")) ? "pass" : "fail",
+      message: "scripts/mcp-server.js",
     },
   ];
 
@@ -318,7 +358,7 @@ function shouldRunUpdateGate(name, args) {
   if (args && args.skipUpdateCheck === true) {
     return false;
   }
-  return name !== "codex_unity_doctor" && name !== "codex_unity_update_status";
+  return name !== "unity_editor_doctor" && name !== "unity_editor_update_status";
 }
 
 function runUpdateGate(name, args) {
@@ -336,11 +376,14 @@ function runUpdateGate(name, args) {
 }
 
 async function callTool(name, args = {}) {
-  if (name === "codex_unity_doctor") {
+  name = normalizeToolName(name);
+  args = normalizeToolArgs(args);
+
+  if (name === "unity_editor_doctor") {
     return toolResult(await runDoctor(args));
   }
 
-  if (name === "codex_unity_update_status") {
+  if (name === "unity_editor_update_status") {
     return toolResult(getUpdateStatus({ ...args, pluginRoot, forceUpdateCheck: args.forceUpdateCheck !== false }));
   }
 
@@ -349,9 +392,9 @@ async function callTool(name, args = {}) {
     return updateGate;
   }
 
-  if (name === "codex_unity_rpc_methods") {
+  if (name === "unity_editor_rpc_methods") {
     if (args.module !== undefined && typeof args.module !== "string") {
-      return toolResult("codex_unity_rpc_methods requires module to be a string when provided.", true);
+      return toolResult("unity_editor_rpc_methods requires module to be a string when provided.", true);
     }
     const response = await listMethods(withRpcWaitPump(args));
     const responseError = getMethodsResponseError(response);
@@ -361,10 +404,10 @@ async function callTool(name, args = {}) {
     return toolResult(filterMethodsByModule(response, args.module));
   }
 
-  if (name === "codex_unity_rpc_call") {
+  if (name === "unity_editor_rpc_call") {
     const method = String(args.method || "");
     if (!method) {
-      return toolResult("codex_unity_rpc_call requires method.", true);
+      return toolResult("unity_editor_rpc_call requires method.", true);
     }
     if (isWriteMethod(method) && args.allowWrite !== true) {
       return toolResult(`EditorRpc method '${method}' looks mutating. Retry with allowWrite:true when this write is intended.`, true);
@@ -372,16 +415,16 @@ async function callTool(name, args = {}) {
     return toolResult(await callEditorRpc(withRpcWaitPump(args)));
   }
 
-  if (name === "codex_unity_generate_terrain") {
+  if (name === "unity_editor_generate_terrain") {
     if (args.allowWrite !== true) {
       return toolResult(
-        "codex_unity_generate_terrain creates Unity Terrain assets and scene objects; retry with allowWrite:true when this write is intended.",
+        "unity_editor_generate_terrain creates Unity Terrain assets and scene objects; retry with allowWrite:true when this write is intended.",
         true
       );
     }
     const rpcArgs = buildTerrainRpcArgs(args);
     if (!rpcArgs.description && !rpcArgs.recipe_json) {
-      return toolResult("codex_unity_generate_terrain requires description, recipe, or recipeJson.", true);
+      return toolResult("unity_editor_generate_terrain requires description, recipe, or recipeJson.", true);
     }
     return toolResult(await callEditorRpc(withRpcWaitPump({
       host: args.host,
@@ -393,10 +436,10 @@ async function callTool(name, args = {}) {
     })));
   }
 
-  if (name === "codex_unity_validate_after_changes") {
+  if (name === "unity_editor_validate_after_changes") {
     if (args.allowWrite !== true) {
       return toolResult(
-        "codex_unity_validate_after_changes refreshes Unity assets and clears the console by default; retry with allowWrite:true when validation is intended.",
+        "unity_editor_validate_after_changes refreshes Unity assets and clears the console by default; retry with allowWrite:true when validation is intended.",
         true
       );
     }
@@ -404,9 +447,9 @@ async function callTool(name, args = {}) {
     return toolResult(result, !result.ok);
   }
 
-  if (name === "codex_unity_install_editor_rpc") {
+  if (name === "unity_editor_install_rpc") {
     if (args.allowWrite !== true) {
-      return toolResult("codex_unity_install_editor_rpc edits Packages/manifest.json and requires allowWrite:true.", true);
+      return toolResult("unity_editor_install_rpc edits Packages/manifest.json and requires allowWrite:true.", true);
     }
     return toolResult(addEditorRpcDependency(args.projectRoot, args.packageUrl || DEFAULT_PACKAGE_URL));
   }
@@ -444,7 +487,7 @@ rl.on("line", async (line) => {
         result: {
           protocolVersion: request.params && request.params.protocolVersion ? request.params.protocolVersion : "2024-11-05",
           capabilities: { tools: {} },
-          serverInfo: { name: "codex-unity", version: serverVersion },
+          serverInfo: { name: "unity-editor-bridge", version: serverVersion },
         },
       });
       return;

@@ -40,14 +40,20 @@ test("remote URL comparison handles common GitHub forms", () => {
 });
 
 test("buildUpdateCheckTargets includes explicit repo paths", () => {
-  const codexUnityRepoPath = path.resolve("tmp", "codex-unity");
+  const pluginRepoPath = path.resolve("tmp", "unity-editor-bridge");
   const editorRpcRepoPath = path.resolve("tmp", "editor-rpc");
-  const targets = buildUpdateCheckTargets({ codexUnityRepoPath, editorRpcRepoPath });
+  const targets = buildUpdateCheckTargets({ pluginRepoPath, editorRpcRepoPath });
 
-  assert.equal(targets[0].name, "codex-unity");
-  assert.ok(targets[0].candidatePaths.includes(codexUnityRepoPath));
-  assert.equal(targets[1].name, "com.codex.editor-rpc");
+  assert.equal(targets[0].name, "unity-editor-bridge");
+  assert.ok(targets[0].candidatePaths.includes(pluginRepoPath));
+  assert.equal(targets[1].name, "unity-editor-rpc");
   assert.ok(targets[1].candidatePaths.includes(editorRpcRepoPath));
+});
+
+test("buildUpdateCheckTargets accepts the legacy Codex repo path option", () => {
+  const legacyPath = path.resolve("tmp", "codex-unity");
+  const targets = buildUpdateCheckTargets({ codexUnityRepoPath: legacyPath });
+  assert.ok(targets[0].candidatePaths.includes(legacyPath));
 });
 
 test("summarizeUpdateStatus marks remote mismatch as not ok", () => {

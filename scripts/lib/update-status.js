@@ -9,7 +9,8 @@ const { DEFAULT_PACKAGE_URL, getEditorRpcDependency } = require("./unity-manifes
 
 const DEFAULT_CACHE_TTL_SECONDS = 300;
 const DEFAULT_GIT_TIMEOUT_SECONDS = 20;
-const CODEX_UNITY_REMOTE = "https://github.com/2729930431-afk/codex-unity.git";
+const PLUGIN_REMOTE = "https://github.com/2729930431-afk/codex-unity.git";
+const CODEX_UNITY_REMOTE = PLUGIN_REMOTE;
 const EDITOR_RPC_REMOTE = DEFAULT_PACKAGE_URL;
 
 let cachedStatus = null;
@@ -98,6 +99,7 @@ function detectWindowsProxy() {
 function resolveGitProxy(options = {}) {
   return normalizeProxy(
     options.gitProxy ||
+      process.env.UNITY_EDITOR_BRIDGE_GIT_PROXY ||
       process.env.CODEX_UNITY_GIT_PROXY ||
       process.env.HTTPS_PROXY ||
       process.env.HTTP_PROXY ||
@@ -177,10 +179,12 @@ function buildUpdateCheckTargets(options = {}) {
 
   return [
     {
-      name: "codex-unity",
-      remoteUrl: CODEX_UNITY_REMOTE,
+      name: "unity-editor-bridge",
+      remoteUrl: PLUGIN_REMOTE,
       candidatePaths: uniquePaths([
+        options.pluginRepoPath,
         options.codexUnityRepoPath,
+        process.env.UNITY_EDITOR_BRIDGE_REPO,
         process.env.CODEX_UNITY_REPO,
         process.env.CODEX_UNITY_PLUGIN_REPO,
         "D:\\codex\u63d2\u4ef6\\codex-unity",
@@ -189,10 +193,11 @@ function buildUpdateCheckTargets(options = {}) {
       ]),
     },
     {
-      name: "com.codex.editor-rpc",
+      name: "unity-editor-rpc",
       remoteUrl: EDITOR_RPC_REMOTE,
       candidatePaths: uniquePaths([
         options.editorRpcRepoPath,
+        process.env.UNITY_EDITOR_RPC_REPO,
         process.env.CODEX_UNITY_EDITOR_RPC_REPO,
         process.env.CODEX_EDITOR_RPC_REPO,
         editorRpcFilePath,
@@ -350,7 +355,7 @@ function summarizeUpdateStatus(checks) {
 function buildCacheKey(options = {}) {
   return JSON.stringify({
     projectRoot: options.projectRoot || "",
-    codexUnityRepoPath: options.codexUnityRepoPath || "",
+    pluginRepoPath: options.pluginRepoPath || options.codexUnityRepoPath || "",
     editorRpcRepoPath: options.editorRpcRepoPath || "",
     gitProxy: options.gitProxy || "",
     skipRemoteCheck: options.skipRemoteCheck === true,
@@ -409,6 +414,7 @@ function hasBlockingUpdates(status) {
 }
 
 module.exports = {
+  PLUGIN_REMOTE,
   CODEX_UNITY_REMOTE,
   EDITOR_RPC_REMOTE,
   buildUpdateCheckTargets,
