@@ -1,6 +1,6 @@
 {
   "name": "codex-unity",
-  "version": "0.3.0+codex.20260909112034",
+  "version": "0.3.0+codex.20260909112212",
   "description": "Cross-agent Unity Editor automation through a reusable Editor RPC protocol layer.",
   "author": {
     "name": "2729930431-afk",
