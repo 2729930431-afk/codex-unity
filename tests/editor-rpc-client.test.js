@@ -117,6 +117,12 @@ test("callEditorRpc pumps wait hook while waiting for response", async () => {
 test("write method detection covers mutating prefixes", () => {
   assert.equal(isWriteMethod("set_transform"), true);
   assert.equal(isWriteMethod("batch_assign_materials"), true);
+  for (const method of ["set_terrain_region", "create_surface_scatter", "smooth_terrain", "reserve_terrain_area", "scatter_prefabs_on_terrain_layer"]) {
+    assert.equal(isWriteMethod(method), true, method);
+  }
+  for (const method of ["read_terrain_data", "query_surface_region"]) {
+    assert.equal(isWriteMethod(method), false, method);
+  }
   assert.equal(isWriteMethod("get_editor_state"), false);
   assert.equal(isWriteMethod("list_methods"), false);
 });

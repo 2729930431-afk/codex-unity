@@ -54,9 +54,32 @@ Read operations may run directly. Mutating method prefixes such as `set_`, `crea
 - Avoid directly editing an open `.unity` scene file. Prefer Editor RPC methods.
 - If a domain reload temporarily stops the server, wait 8–15 seconds and retry once or twice.
 
+## Preserve current user edits
+
+Before editing an existing scene, inspect its live RPC state, dirty status, transforms and TerrainData. Treat the current scene (including unsaved user edits) as the baseline. Apply a targeted delta; do not regenerate from a previous recipe, restore an earlier snapshot, replace a generated root wholesale, or reset player-adjusted heights, paint, transforms or component overrides. A generated name does not imply permission to overwrite its contents. Re-read before dependent writes when the user may be editing concurrently. After approved terrain changes, reproject affected vegetation onto the current surface and preserve unrelated regions.
+
+## Vegetation authoring
+
+Default to Unity Terrain brushes for decorative vegetation: grasses/flowers use Terrain Details, decorative trees use Terrain Trees. Inspect reference scenes' actual prototypes, render modes, mesh axes, sizes and density data. A prefab scatter is not a Terrain brush and must not be reported as brushed vegetation. Keep functional harvestable/interactive trees as prefabs when their gameplay components require GameObjects; explain that exception. Model-only surfaces may need explicitly scoped prefab placement.
+
+Use current terrain texture weights to exclude sand roads and shorelines, plus masks for buildings, docks and reserved gameplay areas. Re-sample the current terrain after user sculpting. Match reference prototype orientation rather than applying random Euler tilts to flat grass meshes. Discover `set_terrain_details` when available; preview and use reference prototypes without replacing existing user detail layers. If the installed RPC lacks the needed brush capability, explain the gap and obtain explicit approval before extending RPC; do not silently substitute thousands of objects.
+
 ## Terrain and model assets
 
-For semantic terrain, interpret the user's description or image in Codex, then call
+When shaping an existing scene or reusing its visual setup, discover the `terrain` module first.
+Use `read_terrain_data` for paged original heights/layers/holes/details and `query_surface_region`
+for combined Terrain and model collision surfaces. TerrainData alone may describe only the seabed.
+Choose the actual water level and surface roots; explicitly exclude water and unrelated objects.
+Missing hits are unknown, and collision proxies are not necessarily the render geometry.
+
+Use `set_terrain_region` for protected local edits and `create_surface_scatter` for weighted,
+seeded prefab placement. Both default to preview; use `dry_run:false` only for the intended apply.
+These calls still require outer `allowWrite:true`. For coordinate contracts, masks, recipes,
+budgets and Undo behavior, read `Documentation~/terrain-authoring.md` in the installed
+`com.codex.editor-rpc` package (normally `Packages/com.codex.editor-rpc`). Trust live discovery
+when an older project package does not expose these methods.
+
+For creating a new semantic terrain, interpret the user's description or image in Codex, then call
 `unity_editor_generate_terrain` with a concise `description` or structured `recipe`.
 
 Use an available dedicated 3D/modeling integration for `.blend`, `.fbx`, mesh, rig, collider, or
@@ -65,9 +88,7 @@ validation.
 
 ## Temporary editor scripts
 
-Before adding an `Assets/Editor/*.cs` helper, inspect `unity_editor_rpc_methods`. If a recurring
-capability is missing, prefer adding it to the reusable Editor RPC package. Any unavoidable temporary
-helper and its `.meta` file must be removed before finishing, followed by asset refresh and validation.
+Inspect existing RPC methods first and respect project restrictions on temporary Editor scripts. Obtain explicit user approval before adding or extending RPC capabilities; a missing capability does not grant permission to create a helper or expand the bridge.
 
 ## Known traps
 

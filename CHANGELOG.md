@@ -1,5 +1,13 @@
 # Changelog
 
+## 未发布
+
+- 明确保留玩家当前场景和地形修改，按现状局部增量编辑；装饰植被默认使用 Terrain 笔刷，并说明可采集树木的功能 Prefab 例外。
+- 补充 Terrain Details 刷植 RPC 的发现入口和参考场景配置复用规则。
+
+- 接入数据驱动场景制作工作流，说明原始地形分页、联合碰撞表面采样、局部保护编辑和确定性布置的发现与调用方式。
+- 补齐 smooth_、reserve_、scatter_ 地形写入方法的 allowWrite 检查，并扩展已有回归检查。
+
 ## 0.3.0
 
 - Split Codex and Claude Code skills into platform-specific directories so each client sees only its own branded skill.

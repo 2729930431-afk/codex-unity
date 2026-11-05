@@ -7,7 +7,7 @@ const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT = 47841;
 const DEFAULT_TIMEOUT_SECONDS = 30;
 const WRITE_METHOD_PATTERN =
-  /^(add_|assign_|batch_|clear_|close_|create_|delete_|duplicate_|ensure_|enter_|execute_|exit_|instantiate_|invoke_|open_|refresh_|reimport_|remove_|reparent_|save_|select_|set_)/i;
+  /^(add_|assign_|batch_|clear_|close_|create_|delete_|duplicate_|ensure_|enter_|execute_|exit_|instantiate_|invoke_|open_|refresh_|reimport_|remove_|reparent_|reserve_|save_|scatter_|select_|set_|smooth_)/i;
 
 function isWriteMethod(method) {
   return WRITE_METHOD_PATTERN.test(String(method || ""));

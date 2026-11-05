@@ -51,6 +51,12 @@ enables both canonical and legacy MCP tool names, and its UI remains named **Cod
 
 ## Development
 
+The updated Unity-side package adds data-driven terrain authoring under the `terrain` module:
+`read_terrain_data`, `query_surface_region`, `set_terrain_region`, `set_terrain_details`, and `create_surface_scatter`.
+They use dynamic method discovery; no additional MCP tool is required. The write methods default
+to preview and require `allowWrite:true`. See the installed package's
+`Documentation~/terrain-authoring.md` for coordinate contracts, masks, limits and recipes.
+
 ```powershell
 node scripts/check-line-counts.js
 node --test tests/*.test.js

@@ -10,7 +10,7 @@ Use `unity_editor_rpc_methods` with the narrowest relevant `module` value, then 
 | `scene` | Opening/saving scenes, hierarchy inspection, scene objects, and instantiating Prefabs into loaded scenes |
 | `ui` or `ugui` | UGUI roots, controller bindings, RectTransforms, widgets, events, batches, and Prefab layout analysis |
 | `materials` | Material assignment |
-| `terrain` | Terrain generation, repair, TerrainLayer analysis, and deterministic scattering |
+| `terrain` | Terrain sampling/local edits, Terrain Details brushes, TerrainLayer analysis, and explicitly requested prefab scattering |
 | `animator` or `animation` | AnimatorController inspection and graph edits |
 | `console` | Unity Console reads and clearing |
 | `advanced` or `diagnostics` | Type/menu discovery, workspace validation, rendering diagnostics, and cross-module batches |
