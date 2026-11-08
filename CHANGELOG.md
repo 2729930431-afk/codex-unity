@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- 增加 performance/profiler/profiling 模块路由和性能会话写操作保护，复用现有动态 RPC 工具。
+- Codex 与 Claude skill 接入性能分析、上下文内交付、容量/可用性解释及只扩展不运行的工作流。
+
 - 明确保留玩家当前场景和地形修改，按现状局部增量编辑；装饰植被默认使用 Terrain 笔刷，并说明可采集树木的功能 Prefab 例外。
 - 补充 Terrain Details 刷植 RPC 的发现入口和参考场景配置复用规则。
 

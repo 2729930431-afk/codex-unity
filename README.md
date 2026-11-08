@@ -64,3 +64,9 @@ claude plugin validate . --strict
 ```
 
 All scripts are expected to stay under 800 lines.
+
+## Performance profiling (unreleased)
+
+Discover the `performance` module through the existing dynamic RPC tools; no agent-specific profiling transport is required. The matching Unity package source implements bounded in-memory capture, CPU call trees/hotspots, GPU availability/pass timing, memory/GC, frame pacing, startup candidates and controlled comparisons. Start/stop/release/restore operations require `allowWrite:true` through MCP. See the platform skill's module reference for the workflow.
+
+Extension-only work does not install or execute the Unity package. Restarting Codex reloads the MCP/skill; install the matching RPC package into Unity separately when execution is authorized. No reports, logs or project memory are exported automatically.

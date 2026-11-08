@@ -73,7 +73,7 @@ const canonicalTools = [
       properties: {
         module: {
           type: "string",
-          description: "Optional EditorRpc module/category filter, for example ui, prefab, scene, assets, or terrain.",
+          description: "Optional EditorRpc module/category filter, for example ui, prefab, scene, assets, terrain, or performance.",
         },
         host: { type: "string" },
         port: { type: "number" },

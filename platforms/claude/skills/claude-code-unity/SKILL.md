@@ -1,6 +1,6 @@
 ---
 name: claude-code-unity
-description: Control, inspect, edit, and validate a Unity project through the agent-neutral Unity Editor RPC bridge. Use for Unity scenes, Prefabs, assets, console, Play Mode, Terrain, Animator, UI, and Editor automation from Codex or Claude Code.
+description: Control, inspect, edit, and validate a Unity project through the agent-neutral Unity Editor RPC bridge. Use for Unity scenes, Prefabs, assets, console, Play Mode, Terrain, Animator, UI, performance profiling, and Editor automation from Codex or Claude Code.
 ---
 
 # ClaudeCode Unity
@@ -38,10 +38,14 @@ Call live methods through `unity_editor_rpc_call`. Use the snake_case argument n
 
 Read operations may run directly. Mutating method prefixes such as `set_`, `create_`, `delete_`,
 `save_`, `refresh_`, `reimport_`, `open_`, `execute_`, `invoke_`, `batch_`, `enter_`, `exit_`, and
-`assign_` require `allowWrite:true`. Treat it as consent for that specific call only.
+`assign_`, `start_`, `stop_`, `release_`, and `restore_` require `allowWrite:true`. Treat it as consent for that specific call only.
 
 `unity_editor_generate_terrain`, `unity_editor_validate_after_changes`, and
 `unity_editor_install_rpc` also require `allowWrite:true`.
+
+## Performance analysis
+
+For FPS, CPU/GPU/GC, frame pacing, startup or controlled A/B analysis, read the performance workflow in [references/editor-rpc-modules.md](references/editor-rpc-modules.md) and discover the live `performance` module. Results stay in conversation by default; sampling and gameplay require their own authorized scope.
 
 ## Validation
 

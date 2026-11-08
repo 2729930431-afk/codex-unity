@@ -1,6 +1,6 @@
 ---
 name: codex-unity
-description: Control, inspect, edit, and validate a Unity project from Codex through the shared Unity Editor RPC bridge. Use for Unity scenes, Prefabs, assets, console, Play Mode, Terrain, Animator, UI, and Editor automation.
+description: Control, inspect, edit, and validate a Unity project from Codex through the shared Unity Editor RPC bridge. Use for Unity scenes, Prefabs, assets, console, Play Mode, Terrain, Animator, UI, performance profiling, and Editor automation.
 ---
 
 # Codex Unity
@@ -38,15 +38,22 @@ Call live methods through `unity_editor_rpc_call`. Use the snake_case argument n
 
 Read operations may run directly. Mutating method prefixes such as `set_`, `create_`, `delete_`,
 `save_`, `refresh_`, `reimport_`, `open_`, `execute_`, `invoke_`, `batch_`, `enter_`, `exit_`, and
-`assign_` require `allowWrite:true`. Treat it as consent for that specific call only.
+`assign_`, `start_`, `stop_`, `release_`, and `restore_` require `allowWrite:true`. Treat it as consent for that specific call only.
 
 `unity_editor_generate_terrain`, `unity_editor_validate_after_changes`, and
 `unity_editor_install_rpc` also require `allowWrite:true`.
 
+## Performance analysis
+
+For FPS, CPU/GPU/GC, frame pacing, startup or controlled A/B analysis, read the performance workflow in [references/editor-rpc-modules.md](references/editor-rpc-modules.md) and discover the live `performance` module. Results stay in conversation by default; sampling and gameplay require their own authorized scope.
+
 ## Validation
 
-- After C# changes, run `unity_editor_validate_after_changes` with `allowWrite:true`.
-- After scene, Prefab, asset, or serialized-state changes, validate when the result must be confirmed.
+- 默认只做必要的基础检查：修改前读取相关 Unity 状态；修改 C#、场景、Prefab 或资产后，通过 RPC 刷新并检查编译结果和 Console。优先使用 `unity_editor_validate_after_changes`（`allowWrite:true`），检查通过后即收尾。
+- 除非用户明确要求测试、复现或运行验证，不得自行进入 Play Mode、创建测试房间、添加 Bot、启动比赛、模拟游戏输入、传送角色、增加资源、切换场景或执行玩法回归。用户要求“修复”“全面修缮”“提高维护性”本身不授权这些测试操作。
+- 默认使用现有日志、代码和必要的只读 RPC 定位问题；不得为验证新增测试脚本、测试运行器、一次性 Editor 辅助脚本或 RPC 方法。需要扩大验证时，说明尚未验证的范围并收尾，等待用户明确要求，不要自行展开测试流程。
+- 用户明确要求测试时，只执行与所述问题直接相关的最小流程；完成必要验证后停止，不扩展成长时间、多场景或多轮回归。结束本轮自行启动的测试并恢复其临时运行状态，不改动用户原有的运行会话。
+- 基础检查通过后，不重复刷新、编译或扩大检查范围；仅在出现新修改、检查失败或有具体未解决证据时重查。交付时区分“编译/Console 已检查”和“玩法已实测”，不得混称。
 - A result containing `validationSkipped:true` is not a successful Unity compile. Report the failed
   connection and use static checks only as a fallback.
 - Let the bridge's `autoAcceptSceneReload` wait pump handle Unity reload dialogs. Do not use mouse or
