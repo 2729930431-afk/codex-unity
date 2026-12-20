@@ -45,6 +45,8 @@ Read operations may run directly. Mutating method prefixes such as `set_`, `crea
 
 ## Validation
 
+- For ordinary changes, finish with asset refresh, compilation, and Console validation through RPC.
+- Run Play Mode, start or operate a match, or perform other runtime tests only when the user explicitly requests runtime testing. A request to fix a bug, inspect existing logs, or verify compilation does not authorize starting a runtime test.
 - After C# changes, run `unity_editor_validate_after_changes` with `allowWrite:true`.
 - After scene, Prefab, asset, or serialized-state changes, validate when the result must be confirmed.
 - A result containing `validationSkipped:true` is not a successful Unity compile. Report the failed
@@ -63,6 +65,16 @@ Before editing an existing scene, inspect its live RPC state, dirty status, tran
 Default to Unity Terrain brushes for decorative vegetation: grasses/flowers use Terrain Details, decorative trees use Terrain Trees. Inspect reference scenes' actual prototypes, render modes, mesh axes, sizes and density data. A prefab scatter is not a Terrain brush and must not be reported as brushed vegetation. Keep functional harvestable/interactive trees as prefabs when their gameplay components require GameObjects; explain that exception. Model-only surfaces may need explicitly scoped prefab placement.
 
 Use current terrain texture weights to exclude sand roads and shorelines, plus masks for buildings, docks and reserved gameplay areas. Re-sample the current terrain after user sculpting. Match reference prototype orientation rather than applying random Euler tilts to flat grass meshes. Discover `set_terrain_details` when available; preview and use reference prototypes without replacing existing user detail layers. If the installed RPC lacks the needed brush capability, explain the gap and obtain explicit approval before extending RPC; do not silently substitute thousands of objects.
+
+## Terrain finishing and surface grounding
+
+Automatically finish Codex-authored terrain height changes, including generation, sculpting, flattening, resizing and `height_patch`, with **local smoothing before vegetation or prop placement**. Use the existing `set_terrain_region` `smooth` operation with an explicit affected-area mask and a narrow transition; preview first, then apply gentle strength/passes appropriate to the current surface. Preserve intended cliffs, building foundations, ramps and unrelated terrain through protected masks. This finishing pass is part of the authorized terrain edit and does not need separate confirmation. Honor explicit requests to keep hard edges or skip smoothing. Painting or placing vegetation alone does not authorize height smoothing; treat terrain the user has already smoothed as the current baseline.
+
+Follow this order: **height edit → local smoothing → re-sample the final surface → ground affected vegetation and scenery → verify and save**. Do not finish by snapping objects to pre-smoothing heights or by leaving a resized island's vegetation, rocks or props at their old coordinates.
+
+- Terrain Details follow the Terrain surface automatically. Check grass/flower prototype axes, base offsets and render modes; retain the established upright orientation. When brush eligibility or coverage changes, update only the affected area using current texture weights, water level, slopes and building/path exclusions. Preserve existing prototypes, resolution and densities outside that area. Check affected Terrain Trees against the final surface through supported existing tools.
+- For vegetation or scenery implemented as GameObjects, query the actual supporting Terrain/model surface, excluding water, vegetation and unrelated buildings. Ground using the rendered/collision base and footprint rather than assuming every pivot is at the bottom. Check trees, rocks, chests and other affected props after smoothing; preserve their intended scale, orientation, prefab links, gameplay IDs and counts unless the user requested changes. Keep authored horizontal positions where still valid; relocate only where the terrain edit requires it.
+- Verify representative interior, shoreline, slope and building-adjacent locations for floating, buried or submerged decoration and blocked entrances. Keep all finishing changes within the edited region, then run the normal RPC validation. If an existing tool cannot complete a required step, report the precise gap instead of claiming success or adding an unapproved RPC/helper script.
 
 ## Terrain and model assets
 
