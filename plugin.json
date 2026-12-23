@@ -1,0 +1,16 @@
+{
+  "name": "codex-unity",
+  "displayName": "Codex Unity",
+  "version": "0.3.0",
+  "description": "Cross-agent Unity Editor automation through the guarded Unity Editor RPC MCP bridge (scenes, Prefabs, assets, Console, Play Mode, Terrain, and compile validation).",
+  "author": {
+    "name": "2729930431-afk",
+    "url": "https://github.com/2729930431-afk"
+  },
+  "repository": "https://github.com/2729930431-afk/codex-unity",
+  "suggestedPrompts": [
+    "Use codex-unity to check whether my Unity project can be controlled through Editor RPC.",
+    "Use codex-unity to safely inspect or edit a Unity scene or Prefab.",
+    "Use codex-unity to validate Unity after script or asset changes."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "unity-editor": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/mcp-server.js"
+      ],
+      "env": {
+        "UNITY_EDITOR_BRIDGE_CLIENT": "antigravity"
+      }
+    }
+  }
+}

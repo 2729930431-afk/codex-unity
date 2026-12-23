@@ -41,6 +41,20 @@ For a persistent local install, link or copy the repository into
 The existing Codex identity `codex-unity` remains for marketplace compatibility. Its MCP config
 enables both canonical and legacy MCP tool names, and its UI remains named **Codex Unity**.
 
+## Antigravity
+
+The repository includes native Antigravity plugin entry files (`plugin.json` and `mcp_config.json`)
+at the plugin root and exposes the shared `skills/codex-unity` skill plus the canonical
+`unity_editor_*` MCP tools.
+
+To install locally in Antigravity, clone (or copy) the repository as a real directory under
+`~/.gemini/config/plugins/codex-unity` (`%USERPROFILE%\.gemini\config\plugins\codex-unity` on
+Windows; note that Antigravity's plugin scanner skips Windows directory junctions):
+
+```powershell
+git clone https://github.com/2729930431-afk/codex-unity.git "$env:USERPROFILE\.gemini\config\plugins\codex-unity"
+```
+
 ## Workflow
 
 1. Open the Unity project and enable `AI Tools > Editor RPC`.
